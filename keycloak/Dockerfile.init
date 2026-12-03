@@ -1,8 +1,0 @@
-# keycloak-init: applies svc-* clients/roles from inside vg-network (Keycloak refuses admin tokens over HTTP from
-# public IPs). Script and realm baked in: Dokploy raw compose has no ./keycloak on disk.
-FROM alpine:3.20
-RUN apk add --no-cache bash curl jq
-COPY apply-service-clients.sh /work/keycloak/apply-service-clients.sh
-COPY realm/PRS-realm.json /work/keycloak/realm/PRS-realm.json
-RUN sed -i 's/\r$//' /work/keycloak/apply-service-clients.sh && chmod +x /work/keycloak/apply-service-clients.sh
-ENTRYPOINT ["/bin/sh", "-c", "until curl -sf http://keycloak:8090/realms/master >/dev/null; do echo 'esperando keycloak...'; sleep 5; done; exec bash /work/keycloak/apply-service-clients.sh http://keycloak:8090"]

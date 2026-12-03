@@ -1,0 +1,84 @@
+stages:
+  - verify
+  - security
+  - sonar
+  - notify
+
+variables:
+  MAVEN_OPTS: "-Dmaven.repo.local=$CI_PROJECT_DIR/.m2/repository"
+  MAVEN_CLI_OPTS: "-B --no-transfer-progress"
+
+cache:
+  paths:
+    - .m2/repository
+
+verify:
+  stage: verify
+  image: maven:3.9-eclipse-temurin-17
+  script:
+    - mvn $MAVEN_CLI_OPTS clean verify
+  artifacts:
+    when: always
+    paths:
+      - target/site/jacoco/
+      - target/surefire-reports/
+    reports:
+      junit: target/surefire-reports/TEST-*.xml
+
+owasp_zap:
+  stage: security
+  image: docker:27-cli
+  services:
+    - name: docker:27-dind
+      alias: docker
+  variables:
+    DOCKER_HOST: tcp://docker:2375
+    DOCKER_TLS_CERTDIR: ""
+  script:
+    - sh ci/zap-scan.sh
+  artifacts:
+    when: always
+    paths:
+      - target/zap/
+
+sonarqube:
+  stage: sonar
+  image: maven:3.9-eclipse-temurin-21
+  variables:
+    GIT_DEPTH: "0"
+  needs:
+    - job: verify
+      artifacts: true
+  script:
+    - test -n "$SONAR_TOKEN" || { echo "Configura SONAR_TOKEN en GitLab CI/CD"; exit 1; }
+    - mvn $MAVEN_CLI_OPTS verify sonar:sonar -Dsonar.projectKey=luis-sanchez-romero_vg-ms-alertas -Dsonar.organization=luis-sanchez-romero -Dsonar.host.url=https://sonarcloud.io -Dsonar.token="$SONAR_TOKEN" -Dsonar.qualitygate.wait=true
+
+notify_slack_success:
+  stage: notify
+  image: curlimages/curl:latest
+  when: on_success
+  allow_failure: true
+  script:
+    - |
+      if [ -z "$SLACK_WEBHOOK_URL" ]; then
+        echo "SLACK_WEBHOOK_URL no configurada en GitLab CI/CD Variables. Omitiendo notificación."
+        exit 0
+      fi
+      curl -s -X POST -H 'Content-type: application/json' \
+        --data "{\"attachments\":[{\"color\":\"#36a64f\",\"title\":\"✅ [${CI_PROJECT_NAME}] Pipeline #${CI_PIPELINE_IID} EXITOSO\",\"title_link\":\"${CI_PIPELINE_URL}\",\"text\":\"📌 Rama: \`${CI_COMMIT_REF_NAME}\` | 👤 Autor: ${GITLAB_USER_NAME}\",\"fields\":[{\"title\":\"SonarCloud\",\"value\":\"<https://sonarcloud.io/project/overview?id=luis-sanchez-romero_vg-ms-alertas|Ver análisis en SonarCloud>\",\"short\":true},{\"title\":\"GitLab Pipeline\",\"value\":\"<${CI_PIPELINE_URL}|Ver pipeline en GitLab>\",\"short\":true}]}]}" \
+        "$SLACK_WEBHOOK_URL"
+
+notify_slack_failure:
+  stage: notify
+  image: curlimages/curl:latest
+  when: on_failure
+  allow_failure: true
+  script:
+    - |
+      if [ -z "$SLACK_WEBHOOK_URL" ]; then
+        echo "SLACK_WEBHOOK_URL no configurada en GitLab CI/CD Variables. Omitiendo notificación."
+        exit 0
+      fi
+      curl -s -X POST -H 'Content-type: application/json' \
+        --data "{\"attachments\":[{\"color\":\"#d9534f\",\"title\":\"❌ [${CI_PROJECT_NAME}] Pipeline #${CI_PIPELINE_IID} FALLIDO\",\"title_link\":\"${CI_PIPELINE_URL}\",\"text\":\"📌 Rama: \`${CI_COMMIT_REF_NAME}\` | 👤 Autor: ${GITLAB_USER_NAME}\n🔗 <${CI_PIPELINE_URL}|Ver logs del error en GitLab>\"}]}" \
+        "$SLACK_WEBHOOK_URL"

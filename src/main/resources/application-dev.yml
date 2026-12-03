@@ -1,0 +1,24 @@
+server:
+  port: ${SERVER_PORT:9006}
+
+spring:
+  config:
+    activate:
+      on-profile: dev
+  data:
+    mongodb:
+      database: ${MONGODB_DATABASE:db_alerts}
+      uri: ${SPRING_DATA_MONGODB_URI}
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: ${KEYCLOAK_ISSUER_URI:http://localhost:8090/realms/PRS}
+          jwk-set-uri: ${KEYCLOAK_JWK_SET_URI:http://localhost:8090/realms/PRS/protocol/openid-connect/certs}
+          # SEC-004-D: Validar audience según contrato del realm PRS
+          audience: ${JWT_AUDIENCE:prs-api}
+
+
+services:
+  incidentes:
+    url: ${SERVICES_INCIDENTES_URL:http://localhost:9003}

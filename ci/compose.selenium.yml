@@ -1,0 +1,21 @@
+services:
+  mongo:
+    image: mongo:7
+  alerts:
+    build: ..
+    ports:
+      - "127.0.0.1:19006:9006"
+    environment:
+      SPRING_PROFILES_ACTIVE: dev
+      SERVER_PORT: 9006
+      SPRING_DATA_MONGODB_URI: mongodb://mongo:27017/selenium_alerts
+      KEYCLOAK_ISSUER_URI: http://localhost:8090/realms/PRS
+      KEYCLOAK_JWK_SET_URI: http://keycloak:8090/realms/PRS/protocol/openid-connect/certs
+      SERVICES_INCIDENTES_URL: http://incidents:9003
+    depends_on:
+      - mongo
+  browser:
+    image: selenium/standalone-chromium:4.27.0
+    shm_size: 1gb
+    ports:
+      - "127.0.0.1:4444:4444"

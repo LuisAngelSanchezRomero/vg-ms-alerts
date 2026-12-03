@@ -1,0 +1,191 @@
+{
+  "info": {
+    "_postman_id": "c1f7b8a2-7b9e-4e31-8931-a0a1f021e1a5",
+    "name": "vg-ms-alertas API Collection",
+    "description": "Colección Postman para el microservicio vg-ms-alertas (Cañete Seguro - Valle Grande)",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "AlertaRest",
+      "item": [
+        {
+          "name": "Crear Alerta",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"tipoEmergencia\": \"INCENDIO\",\n  \"ubicacion\": {\n    \"latitud\": -12.0464,\n    \"longitud\": -77.0428,\n    \"direccion\": \"Av. 28 de Julio\",\n    \"referencia\": \"Frente al parque\"\n  },\n  \"prioridad\": \"ALTA\",\n  \"estado\": \"PENDIENTE\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/alertas",
+              "host": ["{{base_url}}"],
+              "path": ["api", "alertas"]
+            }
+          }
+        },
+        {
+          "name": "Listar Alertas",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/alertas",
+              "host": ["{{base_url}}"],
+              "path": ["api", "alertas"]
+            }
+          }
+        },
+        {
+          "name": "Obtener Alerta por ID",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/alertas/:id",
+              "host": ["{{base_url}}"],
+              "path": ["api", "alertas", ":id"],
+              "variable": [{ "key": "id", "value": "6a4e691b6b73927dbd10a002" }]
+            }
+          }
+        },
+        {
+          "name": "Actualizar Alerta",
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"tipoEmergencia\": \"INCENDIO\",\n  \"estado\": \"EN_PROCESO\",\n  \"prioridad\": \"CRITICA\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/alertas/:id",
+              "host": ["{{base_url}}"],
+              "path": ["api", "alertas", ":id"],
+              "variable": [{ "key": "id", "value": "6a4e691b6b73927dbd10a002" }]
+            }
+          }
+        },
+        {
+          "name": "Cancelar Alerta",
+          "request": {
+            "method": "PATCH",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/alertas/:id/cancelar",
+              "host": ["{{base_url}}"],
+              "path": ["api", "alertas", ":id", "cancelar"],
+              "variable": [{ "key": "id", "value": "6a4e691b6b73927dbd10a002" }]
+            }
+          }
+        },
+        {
+          "name": "Agregar Evidencias",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"evidencias\": [\n    {\n      \"tipo\": \"IMAGE\",\n      \"url\": \"https://res.cloudinary.com/vallegrande/image/upload/v1/alertas/foto.jpg\",\n      \"publicId\": \"alertas/foto\"\n    }\n  ]\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/alertas/:id/evidencias",
+              "host": ["{{base_url}}"],
+              "path": ["api", "alertas", ":id", "evidencias"],
+              "variable": [{ "key": "id", "value": "6a4e691b6b73927dbd10a002" }]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "HealthRest",
+      "item": [
+        {
+          "name": "Health Check General",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/health",
+              "host": ["{{base_url}}"],
+              "path": ["api", "health"]
+            }
+          }
+        },
+        {
+          "name": "Health Check Base de Datos",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/health/database",
+              "host": ["{{base_url}}"],
+              "path": ["api", "health", "database"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "AdminAlertaRest",
+      "item": [
+        {
+          "name": "Admin Listar Alertas",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/admin/alertas",
+              "host": ["{{base_url}}"],
+              "path": ["api", "admin", "alertas"]
+            }
+          }
+        },
+        {
+          "name": "Admin Conteo de Alertas",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/admin/alertas/estadisticas/estado/:estado",
+              "host": ["{{base_url}}"],
+              "path": ["api", "admin", "alertas", "estadisticas", "estado", ":estado"],
+              "variable": [{ "key": "estado", "value": "PENDIENTE" }]
+            }
+          }
+        },
+        {
+          "name": "Admin Eliminar Alerta",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/admin/alertas/:id",
+              "host": ["{{base_url}}"],
+              "path": ["api", "admin", "alertas", ":id"],
+              "variable": [{ "key": "id", "value": "6a4e691b6b73927dbd10a002" }]
+            }
+          }
+        }
+      ]
+    }
+  ],
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      { "key": "token", "value": "{{token}}", "type": "string" }
+    ]
+  },
+  "variable": [
+    { "key": "base_url", "value": "http://localhost:9006" },
+    { "key": "token", "value": "token_jwt_ejemplo" }
+  ]
+}

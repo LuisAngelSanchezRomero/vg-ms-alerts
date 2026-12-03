@@ -1,0 +1,22 @@
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: vg-ms-alertas-ingress
+  namespace: vg-system
+  annotations:
+    kubernetes.io/ingress.class: "nginx"
+    # SEC-012: El Ingress enruta únicamente a través del API Gateway (vg-ms-api-gateway),
+    # no directamente al microservicio. El gateway aplica autenticación y control de acceso
+    # antes de reenviar al servicio interno. Solo /api/alerts/** es público.
+    nginx.ingress.kubernetes.io/rewrite-target: /$2
+spec:
+  rules:
+    - http:
+        paths:
+          - path: /api/alerts(/|$)(.*)
+            pathType: Prefix
+            backend:
+              service:
+                name: vg-ms-api-gateway
+                port:
+                  number: 8080

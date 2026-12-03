@@ -1,0 +1,20 @@
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: vg-ms-alertas-network-policy
+  namespace: vg-system
+spec:
+  podSelector:
+    matchLabels:
+      app: vg-ms-alertas
+  policyTypes:
+    - Ingress
+  ingress:
+    # SEC-012: Solo se acepta trafico entrante originado en el pod del API Gateway
+    - from:
+        - podSelector:
+            matchLabels:
+              app: vg-ms-api-gateway
+      ports:
+        - protocol: TCP
+          port: 9003

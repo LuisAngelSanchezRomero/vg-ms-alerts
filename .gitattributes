@@ -1,7 +1,2 @@
 /mvnw text eol=lf
 *.cmd text eol=crlf
-
-# They also run inside Linux containers, even from a Windows clone.
-*.sh text eol=lf
-*.py text eol=lf
-*.tsv text eol=lf

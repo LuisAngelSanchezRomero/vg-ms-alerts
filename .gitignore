@@ -1,5 +1,8 @@
 HELP.md
 target/
+.env
+.env.*
+!.env.example
 .mvn/wrapper/maven-wrapper.jar
 !**/src/main/**/target/
 !**/src/test/**/target/
@@ -32,10 +35,6 @@ build/
 ### VS Code ###
 .vscode/
 
-### Env / secrets (Compose lee .env; no versionar valores reales) ###
-.env
-.env.local
-.env.*.local
-
-### OWASP ZAP reports ###
-zap-report/
+### Firebase credentials (nunca subir al repo) ###
+src/main/resources/canete-seguro-firebase-adminsdk.json
+*.json.firebase

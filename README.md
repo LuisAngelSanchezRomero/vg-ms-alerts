@@ -1,188 +1,173 @@
-# vg-gateway-canete-seguro (vg-ms-api-gateway)
+# Microservicio de Alertas - Canete Seguro
 
-Punto de entrada único del backend **Cañete Seguro**: valida el access token de Keycloak (único emisor; RS256),
-autoriza por rol todas las rutas de auth / usuarios / castigos / municipalidades (único lugar: `security/SecurityConfig`), propaga la identidad (`X-User-Id`, `X-User-Subject`, `X-User-Roles`,
-`X-User-Eid`; las que envía el cliente se descartan) y enruta a cada microservicio.
+Este microservicio forma parte del sistema **Canete Seguro** y se encarga de la gestión de alertas de emergencia reportadas por los ciudadanos.
 
-**Stack:** Java 17 · Spring Boot 4 · Spring Cloud Gateway (WebFlux) · OAuth2 Resource Server
+## Características
 
-## Estructura
+- **Framework**: Spring Boot 3.3.5 con WebFlux (Reactive)
+- **Base de datos**: MongoDB (Reactive)
+- **Java**: 17
+- **Build**: Maven
+- **Documentación**: OpenAPI 3 / Swagger UI
 
-```text
-pe.edu.vallegrande.vgmsgateway/
-├── GatewayApplication.java
-├── config/      # CorsConfig, ApiInventoryRouteConfig (GET /api/admin/inventory definido en código)
-├── filter/      # IdentityHeadersGatewayFilter (propaga identidad validada)
-├── security/    # SecurityConfig (todas las rutas y roles), KeycloakRealmRoleConverter
-└── exception/   # GatewayExceptionHandler: {error, message, status}; micro caído → 503; causa técnica enmascarada en el log
-resources/application.yml   # rutas y configuración no secreta
-```
+## Arquitectura (Estándar PRS241 Hexagonal Simplificado)
 
-Tests (`src/test/java/...`): reescritura de rutas a `/api/v1`, autorización por rol, filtro de identidad, CORS y errores.
-`mvn test` (JDK 17).
+El microservicio implementa la arquitectura estándar hexagonal por capas definida en `PRS241_standards-ProjectArchitecture`:
 
-| Servicio | Puerto (host) | Puerto (contenedor) |
-|---|---|---|
-| **API Gateway** | **9000** | 9000 (compose: 9100) |
-| vg-ms-auth | 9001 (solo red Docker / debug) | 9001 |
-| vg-ms-entidades | 9002 (solo red Docker / debug) | 9002 |
+- **domain**:
+  - `models/`: Modelos de negocio puros (`Alerta`, `Ubicacion`, `Evidencia`), sin anotaciones de Spring ni de persistencia.
+  - `enums/`: Enumeraciones de dominio (`EstadoAlerta`, `PrioridadAlerta`, `TipoEmergencia`, `Status` A/I/S/P).
+  - `ports/`: Puertos de dominio (`AlertaRepositoryPort`).
+- **application**:
+  - `services/`: Interfaces de casos de uso (`AlertaService`).
+  - `services/impl/`: Implementaciones de casos de uso (`AlertaServiceImpl`).
+- **infrastructure**:
+  - `document/`: Documentos de MongoDB (`BaseDocument`, `AlertaDocument`).
+  - `repository/`: Repositorios reactivos Spring Data (`AlertaRepository`).
+  - `mapper/`: Mappers bidireccionales (`AlertaMapper`, `AlertaDtoMapper`).
+  - `dto/`: DTOs organizados en `request/`, `response/` y `common/` (`ResponseDto`, `ErrorMessage`, `ValidationError`).
+  - `rest/`: Controladores REST divididos en `client/` (`AlertaRest`, `HealthRest`) y `admin/` (`AdminAlertaRest`).
+  - `client/`: Clientes reactivos internos y externos (`IncidenteInternalClient`).
+  - `security/`: Configuración de seguridad reactiva y validación dual de JWT (`SecurityConfig`).
+  - `validation/`: Validaciones de infraestructura (`RequestValidator`).
+  - `exception/`: Manejador centralizado (`GlobalExceptionHandler`) y excepciones de negocio tipadas en `custom/`.
+  - `config/`: Configuraciones de WebClient, OpenAPI y MongoDB.
 
-El frontend (Angular) debe usar solo: `http://localhost:9000`
+## Modelo de Datos
 
-Credenciales del gateway y de auth / usuarios / castigos / municipalidades: un solo `.env` en esta carpeta (plantilla `.env.example`).
+### Alerta
+- `_id`: ObjectId - Identificador único
+- `emisor_usuario_id`: String - ID del ciudadano que reportó
+- `tipo_emergencia`: String - Categoría del evento
+- `ubicacion`: Object - Coordenadas geográficas (lat, lng)
+- `evidencias`: Array - Fotos, videos, audios o textos
+- `estado`: String - PENDIENTE, ACTIVA, RESUELTA
+- `prioridad`: String - ALTA, MEDIA, BAJA
+- `creado_en`: DateTime - Fecha de creación
+- `actualizado_en`: DateTime - Fecha de última actualización
 
----|---|---|
-| **API Gateway** | **9000** | 9000 |
-| vg-ms-auth | 9001 (solo red Docker / debug) | 9001 |
-| vg-ms-entidades | 9002 (solo red Docker / debug) | 9002 |
+## Endpoints Principales
 
-El frontend (Angular) debe usar solo: `http://localhost:9000`
+### CRUD Básico
+- `POST /api/alerts` - Crear nueva alerta
+- `GET /api/alertas` - Listar todas las alertas
+- `GET /api/alertas/{id}` - Obtener alerta por ID
+- `PUT /api/alertas/{id}` - Actualizar alerta
+- `DELETE /api/alertas/{id}` - Eliminar alerta
 
-## Pruebas con Selenium y OWASP ZAP
+### Consultas Específicas
+- `GET /api/alertas/usuario/{emisorUsuarioId}` - Alertas por usuario
+- `GET /api/alertas/tipo/{tipoEmergencia}` - Alertas por tipo
+- `GET /api/alertas/estado/{estado}` - Alertas por estado
+- `GET /api/alertas/prioridad/{prioridad}` - Alertas por prioridad
 
-Sin `.env`, Atlas ni el stack encendido. Clone este repositorio y `web` con `git clone -b develop`: en `main` no están estas pruebas. Requisitos y explicación: [docs/pruebas.md](docs/pruebas.md).
+### Estadísticas
+- `GET /api/alertas/estadisticas/estado/{estado}` - Contar alertas por estado
+
+### Salud del Servicio
+- `GET /api/health` - Estado general del servicio
+- `GET /api/health/database` - Estado de la conexión a MongoDB
+
+## Configuración
+## Configuración
+
+La configuración común está en `application.yml`; los valores por entorno están separados en `application-dev.yml` y `application-prod.yml`. El perfil predeterminado es `dev`; Docker Compose selecciona `prod` por defecto. Para producción, define explícitamente `SPRING_PROFILES_ACTIVE=prod`.
+
+Crea un `.env` local a partir de `.env.example` y completa los valores reales fuera del código fuente. `.env` está excluido de Git; no compartas ni subas ese archivo. La aplicación requiere `SPRING_DATA_MONGODB_URI` y la configuración OIDC. En producción también requiere `KEYCLOAK_ISSUER_URI`, `KEYCLOAK_JWK_SET_URI` y `SERVICES_INCIDENTES_URL`; si falta alguna variable requerida, el servicio no debe arrancar.
+
+Al iniciar desde la raíz del proyecto, Spring carga automáticamente `.env` si existe. Usa una URI MongoDB completa en `SPRING_DATA_MONGODB_URI`; las variables de entorno del sistema tienen prioridad sobre el archivo. Para ejecutar sin el archivo, configura las variables directamente en el entorno.
+
+`SERVER_PORT` usa `9006` al ejecutar localmente. El Compose aislado establece el puerto interno `9003`.
+
+## Documentación API
+
+Una vez iniciado el servicio, la documentación interactiva estará disponible en:
+- **Swagger UI**: http://localhost:9006/swagger-ui.html
+- **OpenAPI JSON**: http://localhost:9006/v3/api-docs
+
+## Ejecución
 
 ```bash
-docker compose -f zap/docker-compose.yml run --rm zap   # OWASP ZAP: users, penalties y municipalities
-npm run e2e:castigos                                    # Selenium: desde el repositorio web, clonado junto a este
+# Compilar el proyecto
+./mvnw clean compile
+
+# Ejecutar tests
+./mvnw test
+
+# Ejecutar la aplicación
+./mvnw spring-boot:run
+
+# Crear JAR ejecutable
+./mvnw clean package
 ```
 
-## Inventario de APIs (OWASP API9)
+## Monitoreo
 
-- Documento: [../../docs/API9-INVENTARIO-PRS.md](../../docs/API9-INVENTARIO-PRS.md)
-- Manifest JSON: `src/main/resources/api-inventory.json`
-- Consulta runtime (ADMIN): `GET /api/admin/inventory`
+El servicio incluye Spring Boot Actuator con los siguientes endpoints:
+- `/actuator/health` - Estado de salud
+- `/actuator/info` - Información de la aplicación
+- `/actuator/metrics` - Métricas del sistema
 
-**Pruebas con Postman:** ver [GUIA-PRUEBAS.md](./GUIA-PRUEBAS.md) e importar [postman/Canete-Seguro-Backend.postman_collection.json](./postman/Canete-Seguro-Backend.postman_collection.json).
+## Tipos de Emergencia Soportados
 
----
+- `ACCIDENTE_TRANSITO`
+- `INCENDIO`
+- `SALUD`
+- `ROBO`
+- `VIOLENCIA`
+- `DESASTRE_NATURAL`
+- `EMERGENCIA_MEDICA`
+- `OTRO`
 
-## Opción A — Docker Compose (recomendado)
+## Estados de Alerta
 
-Desde **esta carpeta** (`vg-ms-api-gateway`):
+- `PENDIENTE` - Alerta recién creada, pendiente de revisión
+- `ACTIVA` - Alerta en proceso de atención
+- `RESUELTA` - Alerta atendida y cerrada
 
-Imágenes por defecto:
+## Niveles de Prioridad
 
-| Servicio | Imagen |
-|----------|--------|
-| Entidades | `andrehermoza/vg-ms-entidades:1.0` |
-| Auth | `andrehermoza/vg-ms-auth:1.0` |
-| Gateway | `andrehermoza/vg-ms-api-gateway:1.0` |
+- `ALTA` - Requiere atención inmediata
+- `MEDIA` - Atención en tiempo normal
+- `BAJA` - Puede esperar
 
-Puedes cambiar el tag en `.env` (`VG_MS_*_IMAGE`).
+## Integración con otros Microservicios
 
-**Arranque del gateway:** si ves `SimpleDiscoveryClientAutoConfiguration` o `ServerProperties` en el log, la imagen es antigua. Este proyecto usa Spring Cloud BOM **2025.1.0** (compatible con Spring Boot 4). Reconstruye la imagen `vg-ms-api-gateway` desde este `pom.xml` y vuelve a publicarla.
+Este microservicio está preparado para integrarse con:
+- **Microservicio de Incidentes**: Para escalamiento de alertas
+- **Microservicio de Usuarios**: Para validación de emisores
+- **Microservicio de Notificaciones**: Para alertas en tiempo real
 
-### 3. Verificar que responde
+## Consideraciones de Desarrollo
 
-**Health interno de entidades** (desde otra terminal, si expones el puerto — opcional):
+- Todos los endpoints son reactivos (retornan Mono/Flux)
+- Validación automática de campos obligatorios
+- Manejo centralizado de excepciones
+- Logging estructurado para monitoreo
+- Documentación automática con OpenAPI
+## Seguridad y configuración
 
-```powershell
-# Solo si mapeas 9002 en compose para debug; por defecto entidades no publica puerto en el host
-```
+- Las rutas de alertas requieren un JWT válido con un rol permitido. Los ciudadanos acceden a sus propias alertas; el personal autorizado accede a las de su organización y SUPER_ADMIN tiene acceso global. La cancelación y el agregado de evidencias están reservados al emisor. La eliminación requiere SUPER_ADMIN.
+- La identidad se obtiene de los claims uid, user_id, id o sub; la organización, de organization_id, tenant_id, eid o mid del JWT. Las consultas de lectura filtran por esa organización en MongoDB; solo SUPER_ADMIN puede consultar globalmente y únicamente cuando el token no incluye organización. Se rechazan solicitudes sin organización cuando es necesaria. Las cabeceras y el cuerpo no establecen la identidad ni el tenant.
+- Sin autenticación válida se responde 401; sin permiso, 403. Las rutas internas requieren un JWT OIDC con el rol de servicio correspondiente.
+- La integración que enviaba evidencias mediante POST ahora debe autenticarse como el emisor; coordine este cambio con el servicio consumidor.
 
-**Prueba vía gateway (puerto 9000):**
+## Seguridad de Red y Despliegue (SEC-012)
 
-```powershell
-# Login entidad (RUC) — reemplaza la contraseña por la que usaste al crear la entidad
-curl -X POST http://localhost:9000/api/auth/login/entidad `
-  -H "Content-Type: application/json" `
-  -d "{\"ruc\":\"20987654321\",\"password\":\"TU_PASSWORD\"}"
-```
+- **Aislamiento en Red Privada**: `vg-ms-alertas` opera exclusivamente en la red privada `vg-network` (administrada por `vg-ms-api-gateway`).
+- **Sin Exposición Pública de Puertos**: El archivo de despliegue `docker-compose.yml` no publica ningún puerto al host (`ports:` eliminado), utilizando únicamente `expose: 9003` para comunicación interna.
+- **Ruta de Ingress a través del Gateway**: Todo el tráfico externo es encaminado exclusivamente a través de `vg-ms-api-gateway` (puerto 9000).
+- **Protección de Endpoints Internos**: Las rutas `/internal/alerts/**` están aisladas de accesos públicos y requieren adicionalmente autenticación M2M OIDC con el rol `SVC_ALERTS_READ` (SEC-011). Las políticas de Ingress (`k8s/ingress.yaml`) y NetworkPolicy (`k8s/network-policy.yaml`) bloquean y omiten la exposición de `/internal/**`.
+- **Manifiestos Kubernetes Disponibles**:
+  - `k8s/service.yaml`: Define servicio `ClusterIP` interno en puerto 9003.
+  - `k8s/ingress.yaml`: Restringe el enrutamiento público exclusivamente a `/api/alerts/**`.
+  - `k8s/network-policy.yaml`: Restringe el acceso de red entrante exclusivamente desde el pod `vg-ms-api-gateway`.
+- **Contrato de Roles Keycloak (SEC-006)**: El contrato del realm externo se encuentra verificado y documentado en `keycloak/PRS-realm.json`, confirmando que los claims `roles`, `realm_access.roles` y `resource_access.*.roles` corresponden a los roles normalizados consumidos por la aplicación.
+- **Depuración Local Aislada**: Para depuración local directa sin gateway se puede ejecutar:
+  ```bash
+  docker compose run --rm -p 127.0.0.1:9003:9003 vg-ms-alertas
+  ```
 
-Respuesta esperada: JSON con `token`, `roles` (incluye `ENTIDAD_ADMIN`), `entidadId`, `ruc`, etc.
+La consulta interna `GET /internal/alerts/{id}` requiere un JWT de servicio con el rol `SVC_ALERTS_READ` y un claim de organización (`organization_id`, `tenant_id`, `eid` o `mid`); la búsqueda se limita a esa organización. Los ciudadanos sin organización en su token mantienen acceso a sus propias alertas.
 
-```powershell
-# Login operador (DNI) — usuario con entidad_perteneciente_id y rol OPERADOR_ENTIDAD
-curl -X POST http://localhost:9000/api/auth/login `
-  -H "Content-Type: application/json" `
-  -d "{\"dni\":\"12345678\",\"password\":\"TU_PASSWORD\",\"contexto\":\"PANEL_ENTIDAD\"}"
-```
-
-```powershell
-# Perfil (con token del login anterior)
-curl http://localhost:9000/api/auth/profile `
-  -H "Authorization: Bearer TU_TOKEN"
-```
-
-### 4. Detener
-
-```powershell
-docker compose down
-```
-
----
-
-## Opción B — Ejecución local con Maven (desarrollo)
-
-Abre **3 terminales** en este orden:
-
-```powershell
-# Terminal 1 — Entidades (9002)
-cd ..\vg-ms-entidades
-mvn spring-boot:run
-
-# Terminal 2 — Auth (9001)
-cd ..\vg-ms-auth
-mvn spring-boot:run
-
-# Terminal 3 — Gateway (9000)
-cd ..\vg-ms-api-gateway
-mvn spring-boot:run
-```
-
-Mismas pruebas `curl` contra `http://localhost:9000`.
-
----
-
-## Rutas del gateway
-
-| Prefijo público | Destino |
-|---|---|
-| `/api/auth/login`, `/register`, `/registration/status`, `/login/entity`, `/login/municipality`, `/login/operator`, `/session`, `/credentials` | vg-ms-auth `/api/v1/auth/*` |
-| `/api/cloudinary/signature-registration` | vg-ms-auth `/api/v1/auth/cloudinary/signature-registration` |
-| `/api/cloudinary/signature` | vg-ms-incidentes `/api/v1/incidents/media-signatures` |
-| `/api/auth/profile`, `/api/auth/penalty` | vg-ms-users `/api/v1/profiles/me`, `/api/v1/profiles/me/penalties` |
-| `/api/auth/entity/my-entity`, `/management`, `/profile` | vg-ms-users `/api/v1/entities/me`, `/entities/me/management-details`, `/entities/profiles/me` |
-| `/api/auth/entity/staff`, `/users/**` | vg-ms-users `/api/v1/entities/staff`, `/api/v1/entities/users/**` |
-| `/api/auth/admin/**` | vg-ms-users `/api/v1/admin/*` |
-| `/api/auth/admin/users/*/penalty`, `/api/auth/admin/penalties/**` | vg-ms-penalties `/api/v1/admin/*` |
-| `/api/penalties/incidents/*/alerts/*`, `/api/penalties/status/*`, `/api/penalties/history` | vg-ms-penalties `/api/v1/penalties/*` |
-| `/api/municipalities/**` | vg-ms-municipalities `/api/v1/municipalities/*` (`GET /public/{id}` público) |
-| `/api/entities/**` | vg-ms-entidades |
-| `/api/incidents/**` | vg-ms-incidentes `/api/v1/incidents/*`, desde 2.94 (`alert` → `alerts`, `evidence` → `evidences`, `dispatch` → `dispatches`) |
-| `/api/damage-assessments/**` | vg-ms-damage-assessments `/api/damage-assessments/*` |
-
-Rutas **públicas** (sin token): login, registro, estado de registro y firma de selfie (ver `SecurityConfig`).
-
-El resto de `/api/**` exige header: `Authorization: Bearer <token>`. `/api/auth/admin/**` y `/api/admin/inventory` → ADMIN;
-`/api/auth/entity/**` → ADMIN / ENTIDAD_ADMIN / OPERADOR_ENTIDAD / ANALISTA_ENTIDAD.
-
----
-
-## Datos del usuario en el token (Keycloak)
-
-vg-ms-auth guarda en Keycloak los datos de cada cuenta en cada login/registro; el access token los trae como claims
-(listos para mostrar quién está logueado). `eid` es la entidad (comisaría, bomberos, serenazgo…), no la municipalidad;
-el tenant será el `id` de vg-ms-municipalities.
-
-| Cuenta (rol) | Claims |
-|---|---|
-| Ciudadano (`CIUDADANO`) | `given_name`, `family_name`, `name`, `email`, `dni`, `telefono`, `uid`, `roles`, `loginTipo=PERSONAL` |
-| Super admin (`ADMIN`) | `given_name`, `family_name`, `name`, `email`, `dni`, `uid`, `roles` |
-| Entidad (`ENTIDAD_ADMIN`, login RUC) | `given_name` = razón social de la entidad, `family_name` = tipo, `razonSocial`, `ruc`, `tipoEntidad`, `eid`, `uid`, `roles`, `loginTipo=INSTITUCIONAL` |
-| Operador / analista (`OPERADOR_ENTIDAD`, `ANALISTA_ENTIDAD`) | datos personales + `eid`, `razonSocial`, `ruc`, `tipoEntidad` de su entidad |
-
-Perfil del realm (`keycloak/user-profile.json`): nombres y apellidos obligatorios; email, DNI/RUC, teléfono e ids con formato
-validado; los atributos de identidad y tenant solo los escribe un admin (vg-ms-auth). Email obligatorio en altas nuevas
-(registro y creación por admin/entidad); las entidades aún no tienen email en vg-ms-entidades.
-`VERIFY_PROFILE` activo: Keycloak no emite token a perfiles incompletos (auth responde 422 `PERFIL_INVALIDO`).
-
-Keycloak ya desplegado (el import del realm solo corre la primera vez): ejecutar una vez
-`KEYCLOAK_URL=... KEYCLOAK_ADMIN_USERNAME=... KEYCLOAK_ADMIN_PASSWORD=... sh keycloak/apply-user-profile.sh`.
-
-## Publicar solo auth (compose antiguo)
-
-Si solo necesitas el contenedor de auth aislado, usa `../vg-ms-auth/docker-compose.yml` (puerto **9001**).
-
-Para el stack completo, usa siempre **este** `docker-compose.yml`.
+El archivo `keycloak/PRS-realm.json` describe el cliente confidencial `svc-vg-ms-alertas`, limitado al rol `SVC_ALERTS_READ`. Para importar el realm en un Keycloak propio, configura `SVC_ALERTAS_CLIENT_SECRET` en el entorno del proceso de Keycloak con un secreto generado de forma segura; el valor de `.env.example` es solo un marcador y no debe utilizarse en producción. Este archivo es una configuración de referencia: cambiarlo no modifica un realm ya desplegado, que debe configurarse y verificarse por separado.
