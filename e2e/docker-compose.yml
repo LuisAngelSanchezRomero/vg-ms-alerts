@@ -1,0 +1,154 @@
+# Light, disposable back end for the Selenium test. Started and removed by "npm run e2e:castigos" of the web repository.
+# It needs no .env, Atlas or existing Keycloak: the data is fictitious, and E2E_SECRET is a random value created on each run.
+# Every port is random and only open on this computer, so it can run next to the normal stack.
+# Only what login and penalties need. Keep the image versions of ../docker-compose.yml.
+name: prs-e2e
+
+x-service: &service
+  networks: [e2e]
+  mem_limit: 300m
+x-jvm: &jvm
+  JAVA_TOOL_OPTIONS: "-Xms64m -Xmx128m -Xss256k -XX:MaxMetaspaceSize=150m -XX:ReservedCodeCacheSize=32m -XX:TieredStopAtLevel=1 -XX:MaxDirectMemorySize=64m -XX:+UseSerialGC"
+  KEYCLOAK_ISSUER_URI: http://localhost:8090/realms/PRS
+  KEYCLOAK_JWK_SET_URI: http://keycloak:8090/realms/PRS/protocol/openid-connect/certs
+  KEYCLOAK_TOKEN_URI: http://keycloak:8090/realms/PRS/protocol/openid-connect/token
+  KEYCLOAK_SERVER_URL: http://keycloak:8090
+  KEYCLOAK_AUDIENCE: prs-api
+x-health: &health
+  interval: 5s
+  timeout: 20s
+  # A slow computer can need several minutes to start every service at once.
+  retries: 180
+
+services:
+  mongo:
+    <<: *service
+    # 4.4 is the last version that runs on processors without AVX.
+    image: mongo:4.4
+    command: ["--wiredTigerCacheSizeGB", "0.25", "--quiet"]
+    mem_limit: 512m
+    healthcheck:
+      <<: *health
+      test: ["CMD", "mongo", "--quiet", "--eval", "1"]
+
+  keycloak:
+    <<: *service
+    image: andrehermoza/prs-keycloak:26.2.4-3
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        mkdir -p /opt/keycloak/data/import
+        cp -f /tmp/keycloak-realm/*.json /opt/keycloak/data/import/
+        exec /opt/keycloak/bin/kc.sh start --optimized --import-realm --http-port=8090
+    environment:
+      KC_HTTP_ENABLED: "true"
+      KC_HOSTNAME: http://localhost:8090
+      KC_HOSTNAME_STRICT: "false"
+      KC_HOSTNAME_BACKCHANNEL_DYNAMIC: "true"
+      JAVA_OPTS_KC_HEAP: "-Xms96m -Xmx192m"
+      JAVA_OPTS_APPEND: "-XX:MaxMetaspaceSize=144m -XX:ReservedCodeCacheSize=48m -XX:MaxDirectMemorySize=24m -Xss512k -XX:TieredStopAtLevel=1"
+      KC_HTTP_POOL_MAX_THREADS: "8"
+      KC_BOOTSTRAP_ADMIN_USERNAME: e2e
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${E2E_SECRET:?run npm run e2e:castigos in the web repository}
+      # Placeholders of the client secrets in PRS-realm.json.
+      AUTH_KEYCLOAK_CLIENT_SECRET: ${E2E_SECRET}
+      USERS_KEYCLOAK_ADMIN_CLIENT_SECRET: ${E2E_SECRET}
+      SVC_AUTH_CLIENT_SECRET: ${E2E_SECRET}
+      SVC_CASTIGOS_CLIENT_SECRET: ${E2E_SECRET}
+      SVC_COMMUNICATIONS_CLIENT_SECRET: ${E2E_SECRET}
+      SVC_ENTIDADES_CLIENT_SECRET: ${E2E_SECRET}
+      SVC_INCIDENTES_CLIENT_SECRET: ${E2E_SECRET}
+      SVC_MUNICIPALIDADES_CLIENT_SECRET: ${E2E_SECRET}
+      SVC_NOTIFICATIONS_CLIENT_SECRET: ${E2E_SECRET}
+      SVC_SUBASIGNACION_CLIENT_SECRET: ${E2E_SECRET}
+      SVC_USUARIOS_CLIENT_SECRET: ${E2E_SECRET}
+    ports: ["127.0.0.1::8090"]
+    volumes:
+      - ../keycloak/realm:/tmp/keycloak-realm:ro
+    mem_limit: 600m
+
+  users:
+    <<: *service
+    image: andrehermoza/vg-ms-users:3.16
+    environment:
+      <<: *jvm
+      SPRING_MONGODB_URI: mongodb://mongo:27017/db_users
+      KEYCLOAK_ADMIN_CLIENT_ID: vg-ms-users-admin
+      KEYCLOAK_ADMIN_CLIENT_SECRET: ${E2E_SECRET}
+      SVC_CLIENT_SECRET: ${E2E_SECRET}
+      MAIL_ENABLED: "false"
+      SERVICES_ENTIDADES_URL: http://entidades:9002
+      SERVICES_PENALTIES_URL: http://penalties:9009
+    depends_on:
+      mongo:
+        condition: service_healthy
+    healthcheck:
+      <<: *health
+      test: ["CMD", "wget", "-qO-", "http://localhost:9010/actuator/health"]
+
+  penalties:
+    <<: *service
+    image: andrehermoza/vg-ms-penalties:3.13
+    environment:
+      <<: *jvm
+      SPRING_MONGODB_URI: mongodb://mongo:27017/db_penalties
+      SVC_CLIENT_SECRET: ${E2E_SECRET}
+      SERVICES_USERS_URL: http://users:9010
+      SERVICES_ALERTAS_URL: http://alertas:9006
+      SERVICES_INCIDENTES_URL: http://incidentes:9003
+    depends_on:
+      mongo:
+        condition: service_healthy
+    healthcheck:
+      <<: *health
+      test: ["CMD", "wget", "-qO-", "http://localhost:9009/actuator/health"]
+
+  auth:
+    <<: *service
+    image: andrehermoza/vg-ms-auth:3.15
+    environment:
+      <<: *jvm
+      SERVER_PORT: 9001
+      KEYCLOAK_REALM: PRS
+      KEYCLOAK_CLIENT_ID: prs-auth
+      KEYCLOAK_CLIENT_SECRET: ${E2E_SECRET}
+      KEYCLOAK_ADMIN_USERNAME: e2e
+      KEYCLOAK_ADMIN_PASSWORD: ${E2E_SECRET}
+      SVC_CLIENT_SECRET: ${E2E_SECRET}
+      CLOUDINARY_CLOUD_NAME: unused
+      CLOUDINARY_API_KEY: unused
+      CLOUDINARY_API_SECRET: unused
+      MAIL_ENABLED: "false"
+      SERVICES_USERS_URL: http://users:9010
+      SERVICES_ENTIDADES_URL: http://entidades:9002
+      SERVICES_MUNICIPALITIES_URL: http://municipalities:9011
+
+  gateway:
+    <<: *service
+    image: andrehermoza/vg-ms-api-gateway:2.28
+    environment:
+      <<: *jvm
+      SERVER_PORT: 9100
+      GATEWAY_AUTH_URI: http://auth:9001
+      GATEWAY_USERS_URI: http://users:9010
+      GATEWAY_PENALTIES_URI: http://penalties:9009
+      CORS_ALLOWED_ORIGINS: http://localhost:4200
+    ports: ["127.0.0.1::9100"]
+
+  # The published web, calling http://localhost:9000: only the test browser opens that address on the gateway above.
+  # The link stands in for the server proxy, which removes /web-seguro-app from the path.
+  web:
+    <<: *service
+    image: andrehermoza/canete-seguro-web:8.12
+    command:
+      - sh
+      - -c
+      - |
+        cd /usr/share/nginx/html && ln -sfn . web-seguro-app
+        grep -rl 'https://[a-z.]*/canete-seguro' . | xargs sed -i 's#https://[a-z.]*/canete-seguro#http://localhost:9000#g'
+        exec nginx -g 'daemon off;'
+    ports: ["127.0.0.1::8080"]
+    mem_limit: 64m
+
+networks:
+  e2e:

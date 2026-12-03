@@ -1,0 +1,241 @@
+server:
+  port: ${SERVER_PORT:9000}
+
+spring:
+  application:
+    name: vg-gateway-canete-seguro
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          # Keycloak tokens only (PRS realm). In Docker the JWK is fetched over the internal network
+          # (http://keycloak:8090/...), but the token issuer is the public URL.
+          issuer-uri: ${KEYCLOAK_ISSUER_URI:http://localhost:8090/realms/PRS}
+          jwk-set-uri: ${KEYCLOAK_JWK_SET_URI:http://localhost:8090/realms/PRS/protocol/openid-connect/certs}
+          # Empty = aud not validated. Enable with KEYCLOAK_AUDIENCE=prs-api once Keycloak includes that audience.
+          audiences: ${KEYCLOAK_AUDIENCE:}
+  cloud:
+    discovery:
+      enabled: false
+    gateway:
+      server:
+        webflux:
+          # CORS is set by the gateway; if a service also sends it, the browser rejects the duplicate header.
+          default-filters:
+            - DedupeResponseHeader=Access-Control-Allow-Origin Access-Control-Allow-Credentials Access-Control-Max-Age, RETAIN_FIRST
+            - DedupeResponseHeader=Access-Control-Expose-Headers Access-Control-Allow-Methods Access-Control-Allow-Headers Vary, RETAIN_UNIQUE
+          routes:
+            - id: vg-ms-penalties-admin-usuarios
+              uri: ${GATEWAY_PENALTIES_URI:http://localhost:9009}
+              predicates:
+                - Path=/api/auth/admin/users/*/penalty
+              filters:
+                - RewritePath=/api/auth/admin/(?<segment>.*), /api/v1/admin/${segment}
+            - id: vg-ms-penalties-historial
+              uri: ${GATEWAY_PENALTIES_URI:http://localhost:9009}
+              predicates:
+                - Path=/api/auth/admin/penalties,/api/auth/admin/penalties/**
+              filters:
+                - RewritePath=/api/auth/admin/(?<segment>.*), /api/v1/admin/${segment}
+            # Staff penalties (JWT scope enforced in the service). Explicit routes: /api/v1/penalties/users/**
+            # is internal (vg-ms-users, no JWT) and is never routed.
+            - id: vg-ms-penalties-personal
+              uri: ${GATEWAY_PENALTIES_URI:http://localhost:9009}
+              predicates:
+                - Path=/api/penalties/incidents/*/alerts/*,/api/penalties/status/*,/api/penalties/history
+              filters:
+                - RewritePath=/api/penalties/(?<segment>.*), /api/v1/penalties/${segment}
+
+            # Municipalities (tenants) -> vg-ms-municipalities
+            - id: vg-ms-municipalities
+              uri: ${GATEWAY_MUNICIPALITIES_URI:http://localhost:9011}
+              predicates:
+                - Path=/api/municipalities,/api/municipalities/**
+              filters:
+                - RewritePath=/api/municipalities(?<segment>.*), /api/v1/municipalities${segment}
+
+            # Most specific routes first
+            # User management (entity panel and administration)
+            - id: vg-ms-users-entidad
+              uri: ${GATEWAY_USERS_URI:http://localhost:9010}
+              predicates:
+                - Path=/api/auth/entity/**
+              filters:
+                # One of them matches: each result is no longer under /api/auth/entity.
+                - RewritePath=/api/auth/entity/my-entity, /api/v1/entities/me
+                - RewritePath=/api/auth/entity/management, /api/v1/entities/me/management-details
+                - RewritePath=/api/auth/entity/profile, /api/v1/entities/profiles/me
+                - RewritePath=/api/auth/entity/(?<segment>.*), /api/v1/entities/${segment}
+            - id: vg-ms-users-admin
+              uri: ${GATEWAY_USERS_URI:http://localhost:9010}
+              predicates:
+                - Path=/api/auth/admin/**
+              filters:
+                - RewritePath=/api/auth/admin/(?<segment>.*), /api/v1/admin/${segment}
+            # Authenticated user's profile and penalty (app)
+            - id: vg-ms-users-profile
+              uri: ${GATEWAY_USERS_URI:http://localhost:9010}
+              predicates:
+                - Path=/api/auth/profile,/api/auth/penalty
+              filters:
+                - RewritePath=/api/auth/profile, /api/v1/profiles/me
+                - RewritePath=/api/auth/penalty, /api/v1/profiles/me/penalties
+            # Authentication (login/registration) -> vg-ms-auth
+            - id: vg-ms-auth-core
+              uri: ${GATEWAY_AUTH_URI:http://localhost:9001}
+              predicates:
+                - Path=/api/auth/**
+              filters:
+                - RewritePath=/api/auth/(?<segment>.*), /api/v1/auth/${segment}
+
+            # vg-ms-entidades exposes /api/v1/entities and legacy /api/entities
+            - id: vg-ms-entidades-v1
+              uri: ${GATEWAY_ENTIDADES_URI:http://localhost:9002}
+              predicates:
+                - Path=/api/v1/entities,/api/v1/entities/**
+
+            - id: vg-ms-entidades
+              uri: ${GATEWAY_ENTIDADES_URI:http://localhost:9002}
+              predicates:
+                - Path=/api/entities,/api/entities/**
+              filters:
+                - RewritePath=/api/entities(?<segment>/?.*), /api/v1/entities${segment}
+
+            # vg-ms-recursos exposes all endpoints under /api/v1/resources and legacy /api/resources
+            - id: vg-ms-recursos-v1
+              uri: ${GATEWAY_RECURSOS_URI:http://localhost:9004}
+              predicates:
+                - Path=/api/v1/resources,/api/v1/resources/**
+
+            - id: vg-ms-recursos
+              uri: ${GATEWAY_RECURSOS_URI:http://localhost:9004}
+              predicates:
+                - Path=/api/resources,/api/resources/**
+              filters:
+                - RewritePath=/api/resources(?<segment>/?.*), /api/v1/resources${segment}
+
+            # vg-ms-flota-mantenimiento (vehicle claims and maintenance)
+            - id: vg-ms-flota-mantenimiento
+              uri: ${GATEWAY_FLOTA_URI:http://localhost:9012}
+              predicates:
+                - Path=/api/maintenance-orders,/api/maintenance-orders/**
+              filters:
+                - RewritePath=/api/maintenance-orders(?<segment>/?.*), /api/v1/maintenance-orders${segment}
+
+            - id: vg-ms-subasignacion
+              uri: ${GATEWAY_SUBASIGNACION_URI:http://localhost:9015}
+              predicates:
+                - Path=/api/subassignments,/api/subassignments/**,/api/tracking,/api/tracking/**
+
+            # vg-ms-communications exposes /api/v1/entity-chats/**, /api/v1/incidents/*/chats/** and WebSocket endpoints
+            - id: vg-ms-communications-v1
+              uri: ${GATEWAY_COMMUNICATIONS_URI:${GATEWAY_CHAT_URI:http://localhost:9008}}
+              predicates:
+                - Path=/api/v1/entity-chats, /api/v1/entity-chats/**, /api/v1/incidents/*/chats, /api/v1/incidents/*/chats/**, /ws, /ws/**, /api/entity-chat/ws, /api/chat-entidades/ws
+
+            - id: vg-ms-communications-entity-chat-legacy
+              uri: ${GATEWAY_COMMUNICATIONS_URI:${GATEWAY_CHAT_URI:http://localhost:9008}}
+              predicates:
+                - Path=/api/entity-chat, /api/entity-chat/**
+              filters:
+                - RewritePath=/api/entity-chat(?<segment>/?.*), /api/v1/entity-chats${segment}
+
+            - id: vg-ms-communications-chat-entidades-legacy
+              uri: ${GATEWAY_COMMUNICATIONS_URI:${GATEWAY_CHAT_URI:http://localhost:9008}}
+              predicates:
+                - Path=/api/chat-entidades, /api/chat-entidades/**
+              filters:
+                - RewritePath=/api/chat-entidades(?<segment>/?.*), /api/v1/entity-chats${segment}
+
+            - id: vg-ms-communications-incident-chats-legacy
+              uri: ${GATEWAY_COMMUNICATIONS_URI:${GATEWAY_CHAT_URI:http://localhost:9008}}
+              predicates:
+                - Path=/api/incidents/*/chat, /api/incidents/*/chat/**, /api/incident/*/chat, /api/incident/*/chat/**
+              filters:
+                - RewritePath=/api/incidents?/(?<incidentId>[^/]+)/chat(?<segment>/?.*), /api/v1/incidents/${incidentId}/chats${segment}
+
+            # Notifications microservice (SSE + persistent inbox)
+            - id: vg-ms-notifications
+              uri: ${GATEWAY_NOTIFICATIONS_URI:http://localhost:9014}
+              predicates:
+                - Path=/api/v1/notifications,/api/v1/notifications/**
+
+            # vg-ms-incidentes (2.94 and later) only serves /api/v1/incidents and renamed some subresources. The
+            # public paths of the web panel and the mobile app stay: the filters run in order, first the prefix,
+            # then alert, evidence, dispatch and media/signature. The chat routes above take priority.
+            - id: vg-ms-incidentes
+              uri: ${GATEWAY_INCIDENTES_URI:http://localhost:9003}
+              predicates:
+                - Path=/api/incidents, /api/incidents/**, /api/incident, /api/incident/**
+              filters:
+                - RewritePath=^/api/incidents?(?<segment>/?.*), /api/v1/incidents${segment}
+                - RewritePath=^/api/v1/incidents/alert/(?<segment>.*), /api/v1/incidents/alerts/${segment}
+                - RewritePath=^/api/v1/incidents/(?<segment>alerts/[^/]+/evidence|[^/]+/chat-evidence)$, /api/v1/incidents/${segment}s
+                - RewritePath=^/api/v1/incidents/(?<incidentId>[^/]+)/dispatch(?<segment>/.*)?$, /api/v1/incidents/${incidentId}/dispatches${segment}
+                - RewritePath=^/api/v1/incidents/media/signature$, /api/v1/incidents/media-signatures
+
+             # vg-ms-alertas exposes /api/alerts (no /v1)
+            - id: vg-ms-alertas-core
+              uri: ${GATEWAY_ALERTAS_URI:http://localhost:9006}
+              predicates:
+                - Path=/api/alerts,/api/alerts/**
+
+            # vg-ms-damage-assessments exposes /api/damage-assessments
+            - id: vg-ms-damage-assessments
+              uri: ${GATEWAY_DAMAGE_ASSESSMENTS_URI:http://localhost:9016}
+              predicates:
+                - Path=/api/damage-assessments,/api/damage-assessments/**
+
+            # Registration selfie -> vg-ms-auth (auth's own Cloudinary account)
+            - id: vg-ms-auth-cloudinary-registro
+              uri: ${GATEWAY_AUTH_URI:http://localhost:9001}
+              predicates:
+                - Path=/api/cloudinary/signature-registration
+              filters:
+                - RewritePath=/api/cloudinary/signature-registration, /api/v1/auth/cloudinary/signature-registration
+
+            # Evidence upload signature -> handled by vg-ms-incidentes
+            - id: vg-ms-incidentes-media-signature
+              uri: ${GATEWAY_INCIDENTES_URI:http://localhost:9003}
+              predicates:
+                - Path=/api/cloudinary/signature
+              filters:
+                - RewritePath=/api/cloudinary/signature, /api/v1/incidents/media-signatures
+
+            # Third parties (OpenStreetMap). ExternalService sends them only the query, never the session or identity headers.
+            - id: external-geocoding
+              uri: ${GATEWAY_GEOCODING_URI:https://nominatim.openstreetmap.org}
+              predicates:
+                - Method=GET
+                - Path=/api/v1/geocoding/search,/api/v1/geocoding/reverse
+              filters:
+                - RewritePath=/api/v1/geocoding/(?<segment>.*), /${segment}
+                - ExternalService=${GATEWAY_EXTERNAL_USER_AGENT:vg-ms-api-gateway}
+                - RemoveResponseHeader=Set-Cookie
+            # Signed municipality logo (vg-ms-municipalities signs it): only the account set in the gateway.
+            - id: external-logo-upload
+              uri: ${GATEWAY_CLOUDINARY_URI:https://api.cloudinary.com}
+              predicates:
+                - Method=POST
+                - Path=/api/v1/media/logos
+              filters:
+                - SetPath=/v1_1/${GATEWAY_CLOUDINARY_CLOUD_NAME:unset}/image/upload
+                - ExternalService=${GATEWAY_EXTERNAL_USER_AGENT:vg-ms-api-gateway}
+                - RemoveResponseHeader=Set-Cookie
+            - id: external-routing
+              uri: ${GATEWAY_ROUTING_URI:https://router.project-osrm.org}
+              predicates:
+                - Method=GET
+                - Path=/api/v1/routing/driving/{from}/{to}
+              filters:
+                # OSRM separates the points with ";", which the Security firewall rejects in incoming paths.
+                - SetPath=/route/v1/driving/{from};{to}
+                - ExternalService=${GATEWAY_EXTERNAL_USER_AGENT:vg-ms-api-gateway}
+                - RemoveResponseHeader=Set-Cookie
+
+# The audit log (writes and errors) is recorded even with root at WARN (LOGGING_LEVEL_ROOT in compose).
+logging:
+  level:
+    pe.edu.vallegrande.vgmsgateway.filter.RequestAuditFilter: INFO
+    # Logs the query of failed requests, which carries the SSE token; GatewayExceptionHandler logs them without it (SEC-018).
+    org.springframework.web.server.adapter.HttpWebHandlerAdapter: "OFF"

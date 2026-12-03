@@ -1,0 +1,841 @@
+{
+  "localizationTexts": {
+    "en": {
+      "invalidUserMessage": "Credenciales incorrectas. Revisa tus datos e intenta de nuevo.",
+      "invalidPasswordMessage": "Credenciales incorrectas. Revisa tus datos e intenta de nuevo.",
+      "accountDisabledMessage": "Esta cuenta está deshabilitada.",
+      "accountTemporarilyDisabledMessage": "Demasiados intentos. Espera unos minutos.",
+      "expiredActionMessage": "La sesión expiró. Vuelve a ingresar.",
+      "loginTimeout": "La página de ingreso expiró. Vuelve a intentarlo.",
+      "cookieNotFoundMessage": "No se pudo continuar el ingreso. Vuelve a abrir la página de inicio."
+    },
+    "es": {
+      "invalidUserMessage": "Credenciales incorrectas. Revisa tus datos e intenta de nuevo.",
+      "invalidPasswordMessage": "Credenciales incorrectas. Revisa tus datos e intenta de nuevo.",
+      "accountDisabledMessage": "Esta cuenta está deshabilitada.",
+      "accountTemporarilyDisabledMessage": "Demasiados intentos. Espera unos minutos.",
+      "expiredActionMessage": "La sesión expiró. Vuelve a ingresar.",
+      "loginTimeout": "La página de ingreso expiró. Vuelve a intentarlo.",
+      "cookieNotFoundMessage": "No se pudo continuar el ingreso. Vuelve a abrir la página de inicio."
+    }
+  },
+  "loginTheme": "keycloak.v2",
+  "realm": "PRS",
+  "enabled": true,
+  "displayName": "Cañete Seguro - PRS",
+  "sslRequired": "external",
+  "registrationAllowed": false,
+  "loginWithEmailAllowed": true,
+  "duplicateEmailsAllowed": false,
+  "resetPasswordAllowed": true,
+  "editUsernameAllowed": false,
+  "bruteForceProtected": true,
+  "accessTokenLifespan": 3600,
+  "ssoSessionIdleTimeout": 1800,
+  "ssoSessionMaxLifespan": 36000,
+  "roles": {
+    "realm": [
+      {
+        "name": "SUPER_ADMIN",
+        "description": "Super administrador (todas las municipalidades)"
+      },
+      {
+        "name": "MUNICIPALIDAD_ADMIN",
+        "description": "Administrador de municipalidad (RUC titular o DNI)"
+      },
+      {
+        "name": "CIUDADANO",
+        "description": "Ciudadano (app)"
+      },
+      {
+        "name": "ENTIDAD_ADMIN",
+        "description": "Administrador institucional (RUC)"
+      },
+      {
+        "name": "OPERADOR_ENTIDAD",
+        "description": "Operador de entidad"
+      },
+      {
+        "name": "ANALISTA",
+        "description": "Analista (métricas, solo lectura; entidad o municipalidad)"
+      },
+      {
+        "name": "PLATAFORMA_LECTOR",
+        "description": "Lectura global de la administración de usuarios y roles (sin escritura)"
+      },
+      {
+        "name": "SVC_ENTITIES_READ",
+        "description": "Servicio: lee /internal/entities (vg-ms-entidades)"
+      },
+      {
+        "name": "SVC_MUNICIPALITIES_READ",
+        "description": "Servicio: lee /api/v1/internal/municipalities (vg-ms-municipalities)"
+      },
+      {
+        "name": "SVC_IDENTITY_WRITE",
+        "description": "Servicio: escribe cuentas RUC en Keycloak vía vg-ms-auth"
+      },
+      {
+        "name": "SVC_ALERTS_READ",
+        "description": "Servicio: lee /internal/alerts (vg-ms-alertas)"
+      },
+      {
+        "name": "SVC_INCIDENTS_READ",
+        "description": "Servicio: lee /internal/incidents (vg-ms-incidentes)"
+      },
+      {
+        "name": "SVC_USERS_READ",
+        "description": "Servicio: lee el resumen de usuario (vg-ms-users)"
+      },
+      {
+        "name": "SVC_USERS_STATUS",
+        "description": "Servicio: cambia el estado ACTIVO/SUSPENDIDO de un usuario (vg-ms-users)"
+      },
+      {
+        "name": "SVC_USERS_IDENTITY",
+        "description": "Servicio: consulta por DNI y registra ciudadanos en /internal/users (vg-ms-users, solo vg-ms-auth)"
+      },
+      {
+        "name": "SVC_USERS_REPORTER_READ",
+        "description": "Servicio: lee el alertante de una alerta en /internal/reporters (vg-ms-users, solo vg-ms-incidentes)"
+      },
+      {
+        "name": "SVC_PENALTIES_READ",
+        "description": "Servicio: lee el castigo de un usuario (vg-ms-penalties)"
+      },
+      {
+        "name": "SVC_RESOURCES_READ",
+        "description": "Service: reads /api/v1/resources and /internal/resources (vg-ms-recursos)"
+      },
+      {
+        "name": "SVC_SUBASSIGNMENT_READ",
+        "description": "Service: reads /internal/subassignments/resource/{id}/location (vg-ms-subasignacion)"
+      },
+      {
+        "name": "SVC_COMMUNICATIONS_WRITE",
+        "description": "Service: synchronizes entity chat rooms via /api/v1/entity-chats/sync/entities (vg-ms-communications)"
+      }
+    ]
+  },
+  "scopeMappings": [
+    {
+      "client": "svc-usuarios",
+      "roles": [
+        "SVC_ENTITIES_READ",
+        "SVC_PENALTIES_READ"
+      ]
+    },
+    {
+      "client": "svc-municipalidades",
+      "roles": [
+        "SVC_IDENTITY_WRITE"
+      ]
+    },
+    {
+      "client": "svc-castigos",
+      "roles": [
+        "SVC_USERS_READ",
+        "SVC_USERS_STATUS",
+        "SVC_ALERTS_READ",
+        "SVC_INCIDENTS_READ"
+      ]
+    },
+    {
+      "client": "svc-incidentes",
+      "roles": [
+        "SVC_ENTITIES_READ",
+        "SVC_MUNICIPALITIES_READ",
+        "SVC_ALERTS_READ",
+        "SVC_RESOURCES_READ",
+        "SVC_SUBASSIGNMENT_READ",
+        "SVC_USERS_READ",
+        "SVC_USERS_REPORTER_READ"
+      ]
+    },
+    {
+      "client": "svc-notifications",
+      "roles": [
+        "SVC_ALERTS_READ",
+        "SVC_INCIDENTS_READ",
+        "SVC_ENTITIES_READ"
+      ]
+    },
+    {
+      "client": "svc-communications",
+      "roles": [
+        "SVC_ENTITIES_READ"
+      ]
+    }
+  ],
+  "clientScopeMappings": {
+    "realm-management": [
+      {
+        "client": "vg-ms-users-admin",
+        "roles": [
+          "manage-users"
+        ]
+      }
+    ]
+  },
+  "clients": [
+    {
+      "clientId": "prs-gateway",
+      "name": "Cañete Seguro API Gateway",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": false,
+      "standardFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": true,
+      "fullScopeAllowed": true
+    },
+    {
+      "clientId": "prs-web",
+      "name": "Cañete Seguro Web",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": true,
+      "standardFlowEnabled": true,
+      "directAccessGrantsEnabled": false,
+      "redirectUris": [
+        "http://localhost:4200/*",
+        "http://127.0.0.1:4200/*",
+        "https://lab.vallegrande.edu.pe/*"
+      ],
+      "webOrigins": [
+        "http://localhost:4200",
+        "http://127.0.0.1:4200",
+        "https://lab.vallegrande.edu.pe",
+        "+"
+      ],
+      "attributes": {
+        "pkce.code.challenge.method": "S256",
+        "post.logout.redirect.uris": "http://localhost:4200/*##http://127.0.0.1:4200/*##https://lab.vallegrande.edu.pe/*"
+      },
+      "fullScopeAllowed": true
+    },
+    {
+      "clientId": "prs-mobile",
+      "name": "Cañete Seguro App",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": true,
+      "standardFlowEnabled": true,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "redirectUris": [
+        "canete://auth"
+      ],
+      "attributes": {
+        "pkce.code.challenge.method": "S256",
+        "post.logout.redirect.uris": "canete://auth"
+      },
+      "fullScopeAllowed": true
+    },
+    {
+      "clientId": "prs-auth",
+      "name": "vg-ms-auth bridge",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": false,
+      "secret": "${AUTH_KEYCLOAK_CLIENT_SECRET}",
+      "standardFlowEnabled": false,
+      "directAccessGrantsEnabled": true,
+      "serviceAccountsEnabled": true,
+      "fullScopeAllowed": true
+    },
+    {
+      "clientId": "vg-ms-users-admin",
+      "name": "vg-ms-users Keycloak sync (service account)",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": false,
+      "secret": "${USERS_KEYCLOAK_ADMIN_CLIENT_SECRET}",
+      "standardFlowEnabled": false,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": true,
+      "fullScopeAllowed": false
+    },
+    {
+      "clientId": "svc-auth",
+      "name": "svc-auth: service-to-service calls",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": false,
+      "secret": "${SVC_AUTH_CLIENT_SECRET}",
+      "standardFlowEnabled": false,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": true,
+      "fullScopeAllowed": true
+    },
+    {
+      "clientId": "svc-castigos",
+      "name": "svc-castigos: service-to-service calls",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": false,
+      "secret": "${SVC_CASTIGOS_CLIENT_SECRET}",
+      "standardFlowEnabled": false,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": true,
+      "fullScopeAllowed": false
+    },
+    {
+      "clientId": "svc-communications",
+      "name": "svc-communications: service-to-service calls",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": false,
+      "secret": "${SVC_COMMUNICATIONS_CLIENT_SECRET}",
+      "standardFlowEnabled": false,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": true,
+      "fullScopeAllowed": false
+    },
+    {
+      "clientId": "svc-entidades",
+      "name": "svc-entidades: service-to-service calls",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": false,
+      "secret": "${SVC_ENTIDADES_CLIENT_SECRET}",
+      "standardFlowEnabled": false,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": true,
+      "fullScopeAllowed": true
+    },
+    {
+      "clientId": "svc-incidentes",
+      "name": "svc-incidentes: service-to-service calls",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": false,
+      "secret": "${SVC_INCIDENTES_CLIENT_SECRET}",
+      "standardFlowEnabled": false,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": true,
+      "fullScopeAllowed": false
+    },
+    {
+      "clientId": "svc-municipalidades",
+      "name": "svc-municipalidades: service-to-service calls",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": false,
+      "secret": "${SVC_MUNICIPALIDADES_CLIENT_SECRET}",
+      "standardFlowEnabled": false,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": true,
+      "fullScopeAllowed": false
+    },
+    {
+      "clientId": "svc-notifications",
+      "name": "svc-notifications: service-to-service calls",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": false,
+      "secret": "${SVC_NOTIFICATIONS_CLIENT_SECRET}",
+      "standardFlowEnabled": false,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": true,
+      "fullScopeAllowed": false
+    },
+    {
+      "clientId": "svc-subasignacion",
+      "name": "svc-subasignacion: service-to-service calls",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": false,
+      "secret": "${SVC_SUBASIGNACION_CLIENT_SECRET}",
+      "standardFlowEnabled": false,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": true,
+      "fullScopeAllowed": true
+    },
+    {
+      "clientId": "svc-usuarios",
+      "name": "svc-usuarios: service-to-service calls",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": false,
+      "secret": "${SVC_USUARIOS_CLIENT_SECRET}",
+      "standardFlowEnabled": false,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": true,
+      "fullScopeAllowed": false
+    }
+  ],
+  "users": [
+    {
+      "username": "service-account-vg-ms-users-admin",
+      "enabled": true,
+      "serviceAccountClientId": "vg-ms-users-admin",
+      "clientRoles": {
+        "realm-management": [
+          "manage-users"
+        ]
+      }
+    },
+    {
+      "username": "admin",
+      "enabled": true,
+      "email": "admin@caneteseguro.local",
+      "emailVerified": true,
+      "firstName": "Admin",
+      "lastName": "Sistema",
+      "realmRoles": [
+        "SUPER_ADMIN"
+      ]
+    },
+    {
+      "username": "ciudadano",
+      "enabled": true,
+      "email": "ciudadano@caneteseguro.local",
+      "emailVerified": true,
+      "firstName": "Ciudadano",
+      "lastName": "Demo",
+      "realmRoles": [
+        "CIUDADANO"
+      ]
+    },
+    {
+      "username": "service-account-svc-auth",
+      "enabled": true,
+      "serviceAccountClientId": "svc-auth",
+      "realmRoles": [
+        "SVC_ENTITIES_READ",
+        "SVC_MUNICIPALITIES_READ",
+        "SVC_USERS_IDENTITY"
+      ]
+    },
+    {
+      "username": "service-account-svc-castigos",
+      "enabled": true,
+      "serviceAccountClientId": "svc-castigos",
+      "realmRoles": [
+        "SVC_ALERTS_READ",
+        "SVC_INCIDENTS_READ",
+        "SVC_USERS_READ",
+        "SVC_USERS_STATUS"
+      ]
+    },
+    {
+      "username": "service-account-svc-communications",
+      "enabled": true,
+      "serviceAccountClientId": "svc-communications",
+      "realmRoles": [
+        "SVC_ENTITIES_READ"
+      ]
+    },
+    {
+      "username": "service-account-svc-entidades",
+      "enabled": true,
+      "serviceAccountClientId": "svc-entidades",
+      "realmRoles": [
+        "SVC_MUNICIPALITIES_READ",
+        "SVC_IDENTITY_WRITE",
+        "SVC_COMMUNICATIONS_WRITE"
+      ]
+    },
+    {
+      "username": "service-account-svc-incidentes",
+      "enabled": true,
+      "serviceAccountClientId": "svc-incidentes",
+      "realmRoles": [
+        "SVC_ENTITIES_READ",
+        "SVC_MUNICIPALITIES_READ",
+        "SVC_ALERTS_READ",
+        "SVC_RESOURCES_READ",
+        "SVC_SUBASSIGNMENT_READ",
+        "SVC_USERS_READ",
+        "SVC_USERS_REPORTER_READ"
+      ]
+    },
+    {
+      "username": "service-account-svc-municipalidades",
+      "enabled": true,
+      "serviceAccountClientId": "svc-municipalidades",
+      "realmRoles": [
+        "SVC_IDENTITY_WRITE"
+      ]
+    },
+    {
+      "username": "service-account-svc-notifications",
+      "enabled": true,
+      "serviceAccountClientId": "svc-notifications",
+      "realmRoles": [
+        "SVC_ALERTS_READ",
+        "SVC_INCIDENTS_READ",
+        "SVC_ENTITIES_READ"
+      ]
+    },
+    {
+      "username": "service-account-svc-subasignacion",
+      "enabled": true,
+      "serviceAccountClientId": "svc-subasignacion",
+      "realmRoles": [
+        "SVC_ENTITIES_READ"
+      ]
+    },
+    {
+      "username": "service-account-svc-usuarios",
+      "enabled": true,
+      "serviceAccountClientId": "svc-usuarios",
+      "realmRoles": [
+        "SVC_ENTITIES_READ",
+        "SVC_PENALTIES_READ"
+      ]
+    }
+  ],
+  "clientScopes": [
+    {
+      "name": "roles",
+      "protocol": "openid-connect",
+      "attributes": {
+        "include.in.token.scope": "true",
+        "display.on.consent.screen": "false"
+      },
+      "protocolMappers": [
+        {
+          "name": "realm-roles-claim",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usermodel-realm-role-mapper",
+          "consentRequired": false,
+          "config": {
+            "claim.name": "roles",
+            "jsonType.label": "String",
+            "multivalued": "true",
+            "id.token.claim": "true",
+            "access.token.claim": "true",
+            "userinfo.token.claim": "true"
+          }
+        },
+        {
+          "name": "realm-access-roles",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usermodel-realm-role-mapper",
+          "consentRequired": false,
+          "config": {
+            "claim.name": "realm_access.roles",
+            "jsonType.label": "String",
+            "multivalued": "true",
+            "access.token.claim": "true"
+          }
+        }
+      ]
+    },
+    {
+      "name": "basic",
+      "description": "Keycloak 25+: sub y auth_time del access token (sin él, JwtAuthenticationToken.getName() queda vacío)",
+      "protocol": "openid-connect",
+      "attributes": {
+        "include.in.token.scope": "false",
+        "display.on.consent.screen": "false"
+      },
+      "protocolMappers": [
+        {
+          "name": "sub",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-sub-mapper",
+          "consentRequired": false,
+          "config": {
+            "access.token.claim": "true",
+            "introspection.token.claim": "true"
+          }
+        },
+        {
+          "name": "auth_time",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usersessionmodel-note-mapper",
+          "consentRequired": false,
+          "config": {
+            "user.session.note": "AUTH_TIME",
+            "claim.name": "auth_time",
+            "jsonType.label": "long",
+            "id.token.claim": "true",
+            "access.token.claim": "true",
+            "introspection.token.claim": "true"
+          }
+        }
+      ]
+    },
+    {
+      "name": "prs-claims",
+      "description": "Claims de negocio Cañete Seguro (uid, dni, eid, ...)",
+      "protocol": "openid-connect",
+      "attributes": {
+        "include.in.token.scope": "true",
+        "display.on.consent.screen": "false"
+      },
+      "protocolMappers": [
+        {
+          "name": "uid",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usermodel-attribute-mapper",
+          "consentRequired": false,
+          "config": {
+            "user.attribute": "uid",
+            "claim.name": "uid",
+            "jsonType.label": "String",
+            "id.token.claim": "true",
+            "access.token.claim": "true",
+            "userinfo.token.claim": "true"
+          }
+        },
+        {
+          "name": "dni",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usermodel-attribute-mapper",
+          "consentRequired": false,
+          "config": {
+            "user.attribute": "dni",
+            "claim.name": "dni",
+            "jsonType.label": "String",
+            "id.token.claim": "true",
+            "access.token.claim": "true",
+            "userinfo.token.claim": "true"
+          }
+        },
+        {
+          "name": "eid",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usermodel-attribute-mapper",
+          "consentRequired": false,
+          "config": {
+            "user.attribute": "eid",
+            "claim.name": "eid",
+            "jsonType.label": "String",
+            "id.token.claim": "true",
+            "access.token.claim": "true",
+            "userinfo.token.claim": "true"
+          }
+        },
+        {
+          "name": "ruc",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usermodel-attribute-mapper",
+          "consentRequired": false,
+          "config": {
+            "user.attribute": "ruc",
+            "claim.name": "ruc",
+            "jsonType.label": "String",
+            "id.token.claim": "true",
+            "access.token.claim": "true",
+            "userinfo.token.claim": "true"
+          }
+        },
+        {
+          "name": "razonSocial",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usermodel-attribute-mapper",
+          "consentRequired": false,
+          "config": {
+            "user.attribute": "razonSocial",
+            "claim.name": "razonSocial",
+            "jsonType.label": "String",
+            "id.token.claim": "true",
+            "access.token.claim": "true",
+            "userinfo.token.claim": "true"
+          }
+        },
+        {
+          "name": "tipoEntidad",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usermodel-attribute-mapper",
+          "consentRequired": false,
+          "config": {
+            "user.attribute": "tipoEntidad",
+            "claim.name": "tipoEntidad",
+            "jsonType.label": "String",
+            "id.token.claim": "true",
+            "access.token.claim": "true",
+            "userinfo.token.claim": "true"
+          }
+        },
+        {
+          "name": "loginTipo",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usermodel-attribute-mapper",
+          "consentRequired": false,
+          "config": {
+            "user.attribute": "loginTipo",
+            "claim.name": "loginTipo",
+            "jsonType.label": "String",
+            "id.token.claim": "true",
+            "access.token.claim": "true",
+            "userinfo.token.claim": "true"
+          }
+        },
+        {
+          "name": "preferred_username",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usermodel-property-mapper",
+          "consentRequired": false,
+          "config": {
+            "user.attribute": "username",
+            "claim.name": "preferred_username",
+            "jsonType.label": "String",
+            "id.token.claim": "true",
+            "access.token.claim": "true",
+            "userinfo.token.claim": "true"
+          }
+        },
+        {
+          "name": "telefono",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usermodel-attribute-mapper",
+          "consentRequired": false,
+          "config": {
+            "user.attribute": "telefono",
+            "claim.name": "telefono",
+            "jsonType.label": "String",
+            "id.token.claim": "true",
+            "access.token.claim": "true",
+            "userinfo.token.claim": "true"
+          }
+        },
+        {
+          "name": "given_name",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usermodel-property-mapper",
+          "consentRequired": false,
+          "config": {
+            "userinfo.token.claim": "true",
+            "id.token.claim": "true",
+            "access.token.claim": "true",
+            "introspection.token.claim": "true",
+            "user.attribute": "firstName",
+            "claim.name": "given_name",
+            "jsonType.label": "String"
+          }
+        },
+        {
+          "name": "family_name",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usermodel-property-mapper",
+          "consentRequired": false,
+          "config": {
+            "userinfo.token.claim": "true",
+            "id.token.claim": "true",
+            "access.token.claim": "true",
+            "introspection.token.claim": "true",
+            "user.attribute": "lastName",
+            "claim.name": "family_name",
+            "jsonType.label": "String"
+          }
+        },
+        {
+          "name": "email",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usermodel-property-mapper",
+          "consentRequired": false,
+          "config": {
+            "userinfo.token.claim": "true",
+            "id.token.claim": "true",
+            "access.token.claim": "true",
+            "introspection.token.claim": "true",
+            "user.attribute": "email",
+            "claim.name": "email",
+            "jsonType.label": "String"
+          }
+        },
+        {
+          "name": "full name",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-full-name-mapper",
+          "consentRequired": false,
+          "config": {
+            "userinfo.token.claim": "true",
+            "id.token.claim": "true",
+            "access.token.claim": "true",
+            "introspection.token.claim": "true"
+          }
+        },
+        {
+          "name": "mid",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usermodel-attribute-mapper",
+          "consentRequired": false,
+          "config": {
+            "user.attribute": "mid",
+            "claim.name": "mid",
+            "jsonType.label": "String",
+            "id.token.claim": "true",
+            "access.token.claim": "true",
+            "userinfo.token.claim": "true"
+          }
+        },
+        {
+          "name": "prs-api-audience",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "consentRequired": false,
+          "config": {
+            "included.custom.audience": "prs-api",
+            "access.token.claim": "true",
+            "id.token.claim": "false",
+            "introspection.token.claim": "true"
+          }
+        },
+        {
+          "name": "titular",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usermodel-attribute-mapper",
+          "consentRequired": false,
+          "config": {
+            "user.attribute": "titular",
+            "claim.name": "titular",
+            "jsonType.label": "boolean",
+            "id.token.claim": "true",
+            "access.token.claim": "true",
+            "userinfo.token.claim": "true"
+          }
+        }
+      ]
+    }
+  ],
+  "defaultDefaultClientScopes": [
+    "basic",
+    "role_list",
+    "profile",
+    "email",
+    "roles",
+    "prs-claims",
+    "web-origins",
+    "acr"
+  ],
+  "components": {
+    "org.keycloak.userprofile.UserProfileProvider": [
+      {
+        "providerId": "declarative-user-profile",
+        "subComponents": {},
+        "config": {
+          "kc.user.profile.config": [
+            "{\"attributes\": [{\"name\": \"username\", \"displayName\": \"${username}\", \"validations\": {\"length\": {\"min\": 3, \"max\": 255}, \"username-prohibited-characters\": {}, \"up-username-not-idn-homograph\": {}}, \"permissions\": {\"view\": [\"admin\", \"user\"], \"edit\": [\"admin\", \"user\"]}, \"multivalued\": false, \"required\": {\"roles\": [\"admin\", \"user\"]}}, {\"name\": \"email\", \"displayName\": \"${email}\", \"validations\": {\"email\": {}, \"length\": {\"max\": 255}}, \"permissions\": {\"view\": [\"admin\", \"user\"], \"edit\": [\"admin\", \"user\"]}, \"multivalued\": false}, {\"name\": \"firstName\", \"displayName\": \"${firstName}\", \"validations\": {\"length\": {\"min\": 1, \"max\": 255}, \"pattern\": {\"pattern\": \"^[^<>&\\\"$%!#?§;*~/\\\\\\\\{}=+|]+$\", \"error-message\": \"Contiene caracteres no permitidos\"}}, \"permissions\": {\"view\": [\"admin\", \"user\"], \"edit\": [\"admin\", \"user\"]}, \"multivalued\": false, \"required\": {\"roles\": [\"admin\", \"user\"]}}, {\"name\": \"lastName\", \"displayName\": \"${lastName}\", \"validations\": {\"length\": {\"min\": 1, \"max\": 255}, \"pattern\": {\"pattern\": \"^[^<>&\\\"$%!#?§;*~/\\\\\\\\{}=+|]+$\", \"error-message\": \"Contiene caracteres no permitidos\"}}, \"permissions\": {\"view\": [\"admin\", \"user\"], \"edit\": [\"admin\", \"user\"]}, \"multivalued\": false, \"required\": {\"roles\": [\"admin\", \"user\"]}}, {\"name\": \"uid\", \"displayName\": \"ID usuario/entidad (Mongo)\", \"validations\": {\"pattern\": {\"pattern\": \"^[a-f0-9]{24}$\", \"error-message\": \"Identificador inválido\"}}, \"permissions\": {\"view\": [\"admin\", \"user\"], \"edit\": [\"admin\"]}, \"multivalued\": false, \"group\": \"prs-identidad\"}, {\"name\": \"dni\", \"displayName\": \"DNI (o RUC en cuentas institucionales)\", \"validations\": {\"pattern\": {\"pattern\": \"^(\\\\d{8}|\\\\d{11})$\", \"error-message\": \"DNI/RUC inválido\"}}, \"permissions\": {\"view\": [\"admin\", \"user\"], \"edit\": [\"admin\"]}, \"multivalued\": false, \"group\": \"prs-identidad\"}, {\"name\": \"telefono\", \"displayName\": \"Teléfono\", \"validations\": {\"pattern\": {\"pattern\": \"^\\\\+?\\\\d{6,15}$\", \"error-message\": \"Teléfono inválido\"}}, \"permissions\": {\"view\": [\"admin\", \"user\"], \"edit\": [\"admin\"]}, \"multivalued\": false, \"group\": \"prs-identidad\"}, {\"name\": \"loginTipo\", \"displayName\": \"Tipo de cuenta\", \"validations\": {\"options\": {\"options\": [\"PERSONAL\", \"INSTITUCIONAL\"]}}, \"permissions\": {\"view\": [\"admin\", \"user\"], \"edit\": [\"admin\"]}, \"multivalued\": false, \"group\": \"prs-identidad\"}, {\"name\": \"appRoles\", \"displayName\": \"Roles PRS\", \"validations\": {}, \"permissions\": {\"view\": [\"admin\", \"user\"], \"edit\": [\"admin\"]}, \"multivalued\": true, \"group\": \"prs-identidad\"}, {\"name\": \"eid\", \"displayName\": \"ID municipalidad/entidad (tenant)\", \"validations\": {\"pattern\": {\"pattern\": \"^[a-f0-9]{24}$\", \"error-message\": \"Identificador inválido\"}}, \"permissions\": {\"view\": [\"admin\", \"user\"], \"edit\": [\"admin\"]}, \"multivalued\": false, \"group\": \"prs-tenant\"}, {\"name\": \"ruc\", \"displayName\": \"RUC de la entidad\", \"validations\": {\"pattern\": {\"pattern\": \"^\\\\d{11}$\", \"error-message\": \"RUC inválido\"}}, \"permissions\": {\"view\": [\"admin\", \"user\"], \"edit\": [\"admin\"]}, \"multivalued\": false, \"group\": \"prs-tenant\"}, {\"name\": \"razonSocial\", \"displayName\": \"Nombre de la municipalidad/entidad\", \"validations\": {\"length\": {\"max\": 255}, \"pattern\": {\"pattern\": \"^[^<>&\\\"$%!#?§;*~/\\\\\\\\{}=+|]+$\", \"error-message\": \"Contiene caracteres no permitidos\"}}, \"permissions\": {\"view\": [\"admin\", \"user\"], \"edit\": [\"admin\"]}, \"multivalued\": false, \"group\": \"prs-tenant\"}, {\"name\": \"tipoEntidad\", \"displayName\": \"Tipo de entidad\", \"validations\": {\"length\": {\"max\": 100}}, \"permissions\": {\"view\": [\"admin\", \"user\"], \"edit\": [\"admin\"]}, \"multivalued\": false, \"group\": \"prs-tenant\"}, {\"name\": \"mid\", \"displayName\": \"Municipalidad (id)\", \"validations\": {\"pattern\": {\"pattern\": \"^[a-f0-9]{24}$\", \"error-message\": \"Identificador inválido\"}}, \"permissions\": {\"view\": [\"admin\", \"user\"], \"edit\": [\"admin\"]}, \"multivalued\": false, \"group\": \"prs-tenant\"}, {\"name\": \"titular\", \"displayName\": \"Cuenta titular\", \"validations\": {\"options\": {\"options\": [\"true\", \"false\"]}}, \"permissions\": {\"view\": [\"admin\", \"user\"], \"edit\": [\"admin\"]}, \"multivalued\": false, \"group\": \"prs-tenant\"}], \"groups\": [{\"name\": \"user-metadata\", \"displayHeader\": \"User metadata\", \"displayDescription\": \"Attributes, which refer to user metadata\"}, {\"name\": \"prs-identidad\", \"displayHeader\": \"Identidad PRS\", \"displayDescription\": \"Datos de la cuenta en Cañete Seguro\"}, {\"name\": \"prs-tenant\", \"displayHeader\": \"Municipalidad / entidad\", \"displayDescription\": \"Entidad (tenant) a la que pertenece la cuenta\"}]}"
+          ]
+        }
+      }
+    ]
+  },
+  "requiredActions": [
+    {
+      "alias": "VERIFY_PROFILE",
+      "name": "Verify Profile",
+      "providerId": "VERIFY_PROFILE",
+      "enabled": true,
+      "defaultAction": false,
+      "priority": 90,
+      "config": {}
+    }
+  ]
+}
