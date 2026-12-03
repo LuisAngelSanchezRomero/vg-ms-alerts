@@ -3,6 +3,7 @@ package pe.edu.vallegrande.vgmsalerts.domain.model;
 import com.fasterxml.jackson.annotation.JsonAlias;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import lombok.AllArgsConstructor;
+import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 import pe.edu.vallegrande.vgmsalerts.domain.vo.Status;
@@ -14,6 +15,7 @@ import java.util.List;
 import java.util.ArrayList;
 
 @Data
+@Builder
 @NoArgsConstructor
 @AllArgsConstructor
 public class Alert {
@@ -72,6 +74,7 @@ public class Alert {
 
     @JsonProperty("recordStatus")
     @JsonAlias("record_status")
+    @Builder.Default
     private Status recordStatus = Status.ACTIVE;
 
     @JsonProperty("idempotencyKey")

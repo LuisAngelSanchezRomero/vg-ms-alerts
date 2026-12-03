@@ -47,7 +47,7 @@ class EndpointSecurityTest {
         token("citizen", "USER", "u1", "org1");
         when(alerts.getAlertById(eq("a1"), eq("u1"), eq("org1"), anyList()))
                 .thenReturn(Mono.error(new ResourceNotFoundException("Alerta no encontrada")));
-        client.get().uri("/api/v1/alerts/a1").headers(h -> h.setBearerAuth("citizen"))
+        client.get().uri("/api/alerts/a1").headers(h -> h.setBearerAuth("citizen"))
                 .exchange().expectStatus().isNotFound();
     }
     @Test void operatorCannotReadOrUpdateAnotherOrganization() {
@@ -56,9 +56,9 @@ class EndpointSecurityTest {
                 .thenReturn(Mono.error(new ResourceNotFoundException("Alerta no encontrada")));
         when(alerts.updateAlert(eq("a1"), any(), eq("op"), eq("org1"), anyList()))
                 .thenReturn(Mono.error(new ResourceNotFoundException("Alerta no encontrada")));
-        client.get().uri("/api/v1/alerts/a1").headers(h -> h.setBearerAuth("operator"))
+        client.get().uri("/api/alerts/a1").headers(h -> h.setBearerAuth("operator"))
                 .exchange().expectStatus().isNotFound();
-        client.put().uri("/api/v1/alerts/a1").headers(h -> h.setBearerAuth("operator"))
+        client.put().uri("/api/alerts/a1").headers(h -> h.setBearerAuth("operator"))
                 .contentType(MediaType.APPLICATION_JSON).bodyValue("{}")
                 .exchange().expectStatus().isNotFound();
     }
@@ -66,14 +66,14 @@ class EndpointSecurityTest {
         token("citizen", "USER", "u1", "org1");
         when(alerts.getAlertsByUser(eq("u2"), eq("u1"), eq("org1"), anyList(), any()))
                 .thenReturn(Flux.error(new UnauthorizedException("Acceso denegado")));
-        client.get().uri("/api/v1/alerts/user/u2").headers(h -> h.setBearerAuth("citizen"))
+        client.get().uri("/api/alerts/user/u2").headers(h -> h.setBearerAuth("citizen"))
                 .exchange().expectStatus().isForbidden();
     }
     @Test void userCannotAddEvidenceToAnotherAlert() {
         token("citizen", "USER", "u1", "org1");
         when(alerts.addEvidence(eq("a1"), eq("u1"), eq("org1"), any(), any()))
                 .thenReturn(Mono.error(new ResourceNotFoundException("Alerta no encontrada")));
-        client.post().uri("/api/v1/alerts/a1/evidence").headers(h -> h.setBearerAuth("citizen"))
+        client.post().uri("/api/alerts/a1/evidence").headers(h -> h.setBearerAuth("citizen"))
                 .contentType(MediaType.APPLICATION_JSON)
                 .bodyValue("{\"evidence\":[{\"type\":\"FOTO\",\"url\":\"https://example.org/photo.jpg\"}]}")
                 .exchange().expectStatus().isNotFound();
@@ -82,17 +82,17 @@ class EndpointSecurityTest {
         token("citizen", "USER", "u1", null);
         when(alerts.getAlerts(any(), any(), org.mockito.ArgumentMatchers.isNull(), anyList(), any()))
                 .thenReturn(Flux.error(new UnauthorizedException("Organización requerida")));
-        client.get().uri("/api/v1/alerts").headers(h -> {h.setBearerAuth("citizen"); h.set("X-Organization-Id", "org2");})
+        client.get().uri("/api/alerts").headers(h -> {h.setBearerAuth("citizen"); h.set("X-Organization-Id", "org2");})
                 .exchange().expectStatus().isForbidden();
     }
     @Test void citizenCannotUseAdminEndpointsAndUnknownRoleGetsDenied() {
         token("citizen", "USER", "u1", "org1");
         token("unknown", "UNKNOWN", "u1", "org1");
-        client.get().uri("/api/v1/admin/alerts").headers(h -> h.setBearerAuth("citizen"))
+        client.get().uri("/api/admin/alerts").headers(h -> h.setBearerAuth("citizen"))
                 .exchange().expectStatus().isForbidden();
-        client.get().uri("/api/v1/alerts").headers(h -> h.setBearerAuth("unknown"))
+        client.get().uri("/api/alerts").headers(h -> h.setBearerAuth("unknown"))
                 .exchange().expectStatus().isForbidden();
-        client.get().uri("/api/v1/alerts").exchange().expectStatus().isUnauthorized();
+        client.get().uri("/api/alerts").exchange().expectStatus().isUnauthorized();
     }
     @Test void ownerCanReadAndScopedOperatorCanList() {
         token("owner", "USER", "u1", "org1");
@@ -100,21 +100,21 @@ class EndpointSecurityTest {
         when(alerts.getAlertById(eq("a1"), any(), any(), any())).thenReturn(Mono.just(alert("u1", "org1")));
         when(mapper.toDetailResponse(any())).thenReturn(new pe.edu.vallegrande.vgmsalerts.infrastructure.adapter.in.rest.dto.response.AlertDetailResponse());
         when(alerts.getAlerts(any(), any(), eq("org1"), anyList(), any())).thenReturn(Flux.empty());
-        client.get().uri("/api/v1/alerts/a1").headers(h -> h.setBearerAuth("owner"))
+        client.get().uri("/api/alerts/a1").headers(h -> h.setBearerAuth("owner"))
                 .exchange().expectStatus().isOk();
-        client.get().uri("/api/v1/alerts").headers(h -> h.setBearerAuth("operator"))
+        client.get().uri("/api/alerts").headers(h -> h.setBearerAuth("operator"))
                 .exchange().expectStatus().isOk();
     }
     @Test void validationReturns422UnprocessableEntity() {
         token("citizen", "CIUDADANO", "u1", "org1");
-        client.post().uri("/api/v1/alerts").headers(h -> h.setBearerAuth("citizen"))
+        client.post().uri("/api/alerts").headers(h -> h.setBearerAuth("citizen"))
                 .contentType(MediaType.APPLICATION_JSON)
                 .bodyValue("{}")
                 .exchange().expectStatus().isEqualTo(422);
     }
     @Test void manipulatedCreateRequestRejectsUnknownEmergencyType() {
         token("citizen", "CIUDADANO", "u1", "org1");
-        client.post().uri("/api/v1/alerts").headers(h -> h.setBearerAuth("citizen"))
+        client.post().uri("/api/alerts").headers(h -> h.setBearerAuth("citizen"))
                 .contentType(MediaType.APPLICATION_JSON)
                 .bodyValue("{\"emergencyType\":\"INJECTED\",\"location\":{\"latitude\":-12.0,\"longitude\":-77.0}}")
                 .exchange().expectStatus().isEqualTo(422)
@@ -125,7 +125,7 @@ class EndpointSecurityTest {
 
     @Test void manipulatedUpdateRequestRejectsUnknownPriority() {
         token("operator", "OPERADOR_ENTIDAD", "op", "org1");
-        client.put().uri("/api/v1/alerts/a1").headers(h -> h.setBearerAuth("operator"))
+        client.put().uri("/api/alerts/a1").headers(h -> h.setBearerAuth("operator"))
                 .contentType(MediaType.APPLICATION_JSON).bodyValue("{\"priority\":\"ROOT\"}")
                 .exchange().expectStatus().isEqualTo(422)
                 .expectBody().jsonPath("$.data[0].field").isEqualTo("priority")
@@ -134,7 +134,7 @@ class EndpointSecurityTest {
     }
     @Test void citizenCannotUpdateAlert() {
         token("citizen", "USER", "u1", "org1");
-        client.put().uri("/api/v1/alerts/a1").headers(h -> h.setBearerAuth("citizen"))
+        client.put().uri("/api/alerts/a1").headers(h -> h.setBearerAuth("citizen"))
                 .contentType(MediaType.APPLICATION_JSON).bodyValue("{}")
                 .exchange().expectStatus().isForbidden();
         verify(alerts, never()).updateAlert(any(), any(), any(), any(), anyList());
@@ -145,7 +145,7 @@ class EndpointSecurityTest {
         when(decoder.decode("expired-token"))
                 .thenReturn(Mono.error(new org.springframework.security.oauth2.jwt.JwtValidationException("Jwt is expired", List.of(error))));
 
-        client.get().uri("/api/v1/alerts")
+        client.get().uri("/api/alerts")
                 .headers(h -> h.setBearerAuth("expired-token"))
                 .exchange()
                 .expectStatus().isUnauthorized();
@@ -156,7 +156,7 @@ class EndpointSecurityTest {
         when(decoder.decode("wrong-issuer-token"))
                 .thenReturn(Mono.error(new org.springframework.security.oauth2.jwt.JwtValidationException("Invalid issuer", List.of(error))));
 
-        client.get().uri("/api/v1/alerts")
+        client.get().uri("/api/alerts")
                 .headers(h -> h.setBearerAuth("wrong-issuer-token"))
                 .exchange()
                 .expectStatus().isUnauthorized();
@@ -191,7 +191,7 @@ class EndpointSecurityTest {
             """;
 
         // Request 1
-        client.post().uri("/api/v1/alerts")
+        client.post().uri("/api/alerts")
                 .headers(h -> h.setBearerAuth("citizen"))
                 .contentType(MediaType.APPLICATION_JSON)
                 .bodyValue(createPayload)
@@ -202,7 +202,7 @@ class EndpointSecurityTest {
                 .jsonPath("$.incidentId").isEqualTo("inc-idemp-01");
 
         // Request 2 (retry)
-        client.post().uri("/api/v1/alerts")
+        client.post().uri("/api/alerts")
                 .headers(h -> h.setBearerAuth("citizen"))
                 .contentType(MediaType.APPLICATION_JSON)
                 .bodyValue(createPayload)
@@ -222,7 +222,7 @@ class EndpointSecurityTest {
         when(alerts.getAlerts(any(), any(), org.mockito.ArgumentMatchers.isNull(), anyList(), any()))
                 .thenReturn(Flux.error(new UnauthorizedException("Organización requerida")));
 
-        client.get().uri("/api/v1/alerts")
+        client.get().uri("/api/alerts")
                 .headers(h -> h.setBearerAuth("superadmin"))
                 .exchange()
                 .expectStatus().isForbidden();
@@ -255,7 +255,7 @@ class EndpointSecurityTest {
             }
             """;
 
-        client.post().uri("/api/v1/alerts")
+        client.post().uri("/api/alerts")
                 .headers(h -> {
                     h.setBearerAuth("citizen");
                     h.set("X-Idempotency-Key", "IDEM-HDR-777");
